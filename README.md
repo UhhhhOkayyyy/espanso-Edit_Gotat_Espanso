@@ -1,0 +1,1 @@
+# espanso-Edit_Gotat_Espanso
