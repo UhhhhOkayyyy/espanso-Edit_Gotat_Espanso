@@ -18,10 +18,11 @@ Single-file web page (`index.html`, identical copy `Edit_Gotat_Espanso.html`) fo
 - Favicon changeable via 🖼️ (paste image URL), ↺ resets.
 - Page max width 950px. Info row: folder path (click to copy) + file name + item count on one line.
 - Auto-reopens last file (handle in IndexedDB), lazy-loads 20 rows on scroll.
-- Per-row `word` toggle button (🔤 true / 🔤 false), also on the 2 blank rows (default false). Toggling marks the row dirty (saved with 💾/Ctrl+S); writes explicit `word: true|false`. Legend for true/false is on the right of the "Nội dung thay thế" header.
+- Per-row `word` toggle button (🔤 true / 🔤 false), also on the 2 blank rows (default true; user set `undo_backspace: false` in Espanso config, so the legend only explains when expansion fires). Toggling marks the row dirty (saved with 💾/Ctrl+S); writes explicit `word: true|false`. Legend for true/false is on the right of the "Nội dung thay thế" header.
 - Unsaved-changes guard: each row keeps `o = snap(m)` (trigger, replace, word) from the file; `pending()` lists the diffs + typed blank rows. F5/Ctrl+R/Cmd+R opens the custom `<dialog id="leave">` listing changes (Save & reload / Discard (2 clicks) / Stay). Closing the tab or the browser's reload button can only show the browser's native prompt; if the user stays, the custom dialog opens afterwards.
 - Home: clicking the `h1` title or browser Back clears the search and scrolls to top (`goHome()`; typing a search pushes one history state `{s:1}`).
 - Back is blocked from leaving the page: a guard history state `{g:1}` is pushed on first pointerdown/keydown; popstate to a null state re-pushes it and shows "⛔ Đã chặn Back…". Mouse back button (mouseup button 3), Alt+Left, Cmd+[ are intercepted by `backPressed()`.
+- On save, rows just added/edited (dirty, sorted by `r.at` desc) move to the top of the file and list.
 - After every successful `save(extra)`, a 5 s toast `#toast` in the screen center lists what was saved (`pending(false)` + extra lines such as deletes); click to close.
 
 ## Rules when editing

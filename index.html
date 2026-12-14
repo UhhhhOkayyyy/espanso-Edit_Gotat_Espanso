@@ -150,7 +150,7 @@ const QN = 2;            // luôn có 2 dòng trống để thêm nhanh
 let quick = [];          // nội dung đang gõ ở các dòng trống [{t, r}]
 let list = [], shown = 0;
 const $ = s => document.querySelector(s);
-const fillQuick = () => { while (quick.length < QN) quick.push({ t: '', r: '', w: false }); }; // w = word: true/false
+const fillQuick = () => { while (quick.length < QN) quick.push({ t: '', r: '', w: true }); }; // w = word: true/false (dòng mới mặc định true)
 fillQuick();
 
 // ===== Âm thanh báo xong (tạo bằng Web Audio, không cần tải file) =====
@@ -336,7 +336,7 @@ const trigOf = m => Array.isArray(m.triggers) ? m.triggers.join(', ') : (m.trigg
 // Ảnh chụp 1 mục (từ tắt, nội dung, word) để biết đã sửa gì so với file
 const snap = m => ({ t: trigOf(m), r: String(m.replace ?? ''), w: m.word === true });
 // Nút word: true (bật) / false (tắt — mặc định của Espanso)
-const WD_TIP = 'word: true = chỉ thay khi gõ tắt + Space/dấu câu; Backspace ngay sau đó sẽ hoàn tác\nword: false = thay ngay khi gõ đủ từ tắt; Backspace không hoàn tác';
+const WD_TIP = 'word: true = bung sau khi gõ Space/dấu câu, không bung khi nằm giữa từ khác\nword: false = bung ngay khi gõ đủ từ tắt, kể cả nằm giữa từ khác';
 const wdBtn = w => `<button data-act="word" class="wd ${w ? 'on' : ''}" title="${WD_TIP}">${w ? '🔤 true' : '🔤 false'}</button>`;
 const setWd = (b, w) => { b.classList.toggle('on', w); b.textContent = w ? '🔤 true' : '🔤 false'; };
 // Mục "nâng cao" (regex, form, vars, image…) chỉ sửa được trigger/replace, các key khác giữ nguyên
@@ -358,7 +358,7 @@ function render(keep) {
   // Dòng ghim lên đầu (ghim sau cùng nằm trên cùng), còn lại giữ thứ tự trong file
   list = [...list.filter(x => x.r.pin).sort((a, b) => b.r.pinAt - a.r.pinAt), ...list.filter(x => !x.r.pin)];
   shown = keep ? Math.max(shown, STEP) : STEP;
-  $('#main').innerHTML = `<table><thead><tr><th>Từ tắt (nhiều từ cách nhau dấu phẩy)</th><th><div class="thr"><span>Nội dung thay thế</span><span class="hint">🔤 <b>true</b>: gõ tắt + Space mới thay · Backspace ngay sau = hoàn tác<br>🔤 <b>false</b>: thay ngay khi gõ đủ · Backspace không hoàn tác</span></div></th><th>word · ghim · xoá</th></tr></thead>
+  $('#main').innerHTML = `<table><thead><tr><th>Từ tắt (nhiều từ cách nhau dấu phẩy)</th><th><div class="thr"><span>Nội dung thay thế</span><span class="hint">🔤 <b>true</b>: bung sau Space/dấu câu · không bung giữa từ khác<br>🔤 <b>false</b>: bung ngay khi gõ đủ · bung cả giữa từ khác</span></div></th><th>word · ghim · xoá</th></tr></thead>
     <tbody id="qbody">${quick.map(quickHtml).join('')}</tbody><tbody id="rbody">${
     list.slice(0, shown).map(rowHtml).join('')}</tbody></table>${list.length ? '' : '<div class="empty">Không có mục nào.</div>'}<div id="more"></div>`;
   document.querySelectorAll('#main textarea').forEach(grow);
@@ -394,7 +394,7 @@ $('#main').addEventListener('input', e => {
   const tr = e.target.closest('tr[data-i]'); if (!tr) return;
   const r = rows[+tr.dataset.i];
   if (f === 't') setTrig(r.m, e.target.value); else { r.m.replace = e.target.value; grow(e.target); }
-  r.dirty = true; tr.classList.add('dirty'); markChanged();
+  r.at = Date.now(); r.dirty = true; tr.classList.add('dirty'); markChanged();
 });
 // Ctrl+Enter ở dòng trống = lưu dòng đó; Enter ở ô từ tắt = nhảy sang ô nội dung
 $('#main').addEventListener('keydown', e => {
@@ -411,7 +411,7 @@ $('#main').addEventListener('click', async e => {
     const tr = b.closest('tr');
     if (tr.classList.contains('qk')) { const q = quick[+tr.dataset.q]; q.w = !q.w; setWd(b, q.w); ding('soft'); return; }
     const r = rows[+tr.dataset.i];
-    r.m.word = r.m.word !== true; setWd(b, r.m.word);
+    r.m.word = r.m.word !== true; setWd(b, r.m.word); r.at = Date.now();
     r.dirty = true; tr.classList.add('dirty'); markChanged(); ding('soft'); return;
   }
   const r = rows[+b.closest('tr').dataset.i];
@@ -433,7 +433,7 @@ async function quickSave(k) {
   const q = quick[k];
   if (!q || !q.t.trim()) { setStatus('⚠️ Nhập từ tắt trước khi lưu'); $(`tr.qk[data-q="${k}"] input`)?.focus(); return; }
   const m = {}; setTrig(m, q.t); m.replace = q.r; m.word = !!q.w;
-  rows.unshift({ m, o: null, dirty: true, pin: false, pinAt: 0 });
+  rows.unshift({ m, o: null, dirty: true, pin: false, pinAt: 0, at: Date.now() });
   quick.splice(k, 1); fillQuick(); changed = true;
   if (await save()) { render(true); $('#qbody input').focus(); }
   else { rows.shift(); quick.splice(k, 0, q); quick.length = QN; render(true); }   // lỗi → trả lại như cũ
@@ -490,16 +490,20 @@ async function save(extra) {
   const done = [...(extra || []), ...pending(false)]; // những gì sắp được lưu (để báo sau khi lưu xong)
   try {
     // Mục chưa có từ tắt thì chưa ghi vào file (tránh Espanso báo lỗi)
-    doc.matches = rows.map(r => r.m).filter(hasTrig);
+    // Dòng vừa thêm / sửa chuyển lên đầu danh sách (sửa sau cùng nằm trên cùng)
+    const moved = rows.filter(r => r.dirty).sort((a, b) => (b.at || 0) - (a.at || 0));
+    const order = moved.length ? [...moved, ...rows.filter(r => !r.dirty)] : rows;
+    doc.matches = order.map(r => r.m).filter(hasTrig);
     const text = jsyaml.dump(doc, { lineWidth: -1, noRefs: true, quotingType: '"' });
     if (await fileHandle.queryPermission({ mode: 'readwrite' }) !== 'granted') await fileHandle.requestPermission({ mode: 'readwrite' });
     const w = await fileHandle.createWritable(); await w.write(text); await w.close();
-    changed = false; $('#save').classList.remove('need');
+    rows = order; changed = false; $('#save').classList.remove('need');
     rows.forEach(r => { r.dirty = false; r.o = snap(r.m); });
     document.querySelectorAll('#main tr.dirty').forEach(tr => tr.classList.remove('dirty')); // không vẽ lại → không mất chỗ đang gõ
     savePins();
     const dup = dupTriggers();
     updStatus(` · ✅ Đã lưu ${new Date().toLocaleTimeString('vi-VN')}` + (dup.length ? ` · ⚠️ trùng: ${dup.join(', ')}` : ''));
+    if (moved.length) render(true);   // vẽ lại theo thứ tự mới
     ding('save'); toast(done);
     return true;
   } catch (e) {
@@ -512,7 +516,7 @@ async function save(extra) {
 async function saveAll() {
   if (!fileHandle) return;
   const filled = quick.filter(q => q.t.trim());
-  filled.reverse().forEach(q => { const m = {}; setTrig(m, q.t); m.replace = q.r; m.word = !!q.w; rows.unshift({ m, o: null, dirty: true, pin: false, pinAt: 0 }); });
+  filled.reverse().forEach((q, i) => { const m = {}; setTrig(m, q.t); m.replace = q.r; m.word = !!q.w; rows.unshift({ m, o: null, dirty: true, pin: false, pinAt: 0, at: Date.now() + i }); });
   if (filled.length) { quick = quick.filter(q => !q.t.trim()); fillQuick(); changed = true; }
   if (!changed) { updStatus(' · ✅ Không có gì thay đổi'); ding('soft'); return; }
   await save(); if (filled.length) render(true);
