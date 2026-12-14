@@ -14,7 +14,7 @@ Single-file web page (`index.html`, identical copy `Edit_Gotat_Espanso.html`) fo
 - Pin 📌 (unlimited), stored in localStorage `gotat-pins:<file name>` keyed by trigger; pinned rows shown first.
 - Delete needs 2 clicks (first click shows "❓ Xoá?", 3 s).
 - Sound after every finished action (Web Audio, `ding()`).
-- Themes: Dim, Dracula, Luxury, Business, Silk, Classic, Indigo, Neon, Glass, Sky, Dark, Night — reorder / pin / delete (2 clicks) / restore.
+- Themes: Backlit Amber, Backlit Violet, Backlit Jade, Backlit Ice (from Vikey; glow via `--glow`, moved to the top once via localStorage flag `gotat-th-backlit`), Dim, Dracula, Luxury, Business, Silk, Classic, Indigo, Neon, Glass, Sky, Dark, Night — reorder / pin / delete (2 clicks) / restore.
 - Favicon changeable via 🖼️ (paste image URL), ↺ resets.
 - Page max width 950px. Info row: folder path (click to copy) + file name + item count on one line.
 - Auto-reopens last file (handle in IndexedDB), lazy-loads 20 rows on scroll.

@@ -21,6 +21,13 @@
   [data-theme=glass]{--bg:#8db8f2;--card:rgba(255,255,255,.55);--line:rgba(255,255,255,.75);--tx:#1d2a4b;--mut:#45577f;--ac:#3f5fd8;--on:#fff;--ac2:#0f7a62;--bad:#d23a5a;--in:rgba(255,255,255,.62);--dirty:rgba(255,255,255,.35);--hbg:rgba(170,200,245,.9);--pin:#7a4f00}
   [data-theme=sky]{--bg:#e6edf6;--card:#edf2f9;--line:#c9d6e7;--tx:#2c3e5c;--mut:#7286a5;--ac:#3a9ae6;--on:#fff;--ac2:#1d9b84;--bad:#e0566e;--in:#ffffff;--dirty:#dbe7f7;--pin:#9a6a00}
   [data-theme=dark]{--bg:#1d232a;--card:#191e24;--line:#2f3741;--tx:#ecf9ff;--mut:#9aa7b4;--ac:#605dff;--on:#fff;--ac2:#00d3bb;--bad:#ff627d;--in:#15191e;--dirty:#252a4a}
+  /* 4 theme Backlit (giống Vikey): nền tối ấm/lạnh, chữ phát sáng (--glow) */
+  [data-theme=bl-amber]{--bg:#3A3634;--card:#4A4643;--line:#5E5955;--tx:#FFE6C9;--mut:#B9A28B;--ac:#FF8A2A;--on:#24211F;--ac2:#FF7A1A;--bad:#FF6B6B;--in:#2E2B29;--dirty:#5A4A3C;--pin:#FF8A2A;--glow:#FF7A1A}
+  [data-theme=bl-violet]{--bg:#1E1B26;--card:#2A2634;--line:#383247;--tx:#EBDDFF;--mut:#9A8BB3;--ac:#B388FF;--on:#13111A;--ac2:#9C6BFF;--bad:#FF7A90;--in:#13111A;--dirty:#3A3050;--pin:#B388FF;--glow:#9C6BFF}
+  [data-theme=bl-jade]{--bg:#1A211E;--card:#242D29;--line:#313D37;--tx:#D7F5E3;--mut:#82A593;--ac:#34D399;--on:#0F1412;--ac2:#10B981;--bad:#FF7A7A;--in:#0F1412;--dirty:#2A4036;--pin:#34D399;--glow:#10B981}
+  [data-theme=bl-ice]{--bg:#1B1F27;--card:#262B35;--line:#333A47;--tx:#DCEBFF;--mut:#7F93AD;--ac:#4FC3F7;--on:#11141A;--ac2:#29B6F6;--bad:#FF7A8A;--in:#11141A;--dirty:#2A3A50;--pin:#4FC3F7;--glow:#29B6F6}
+  [data-theme^=bl-] h1,[data-theme^=bl-] button,[data-theme^=bl-] a.btn,[data-theme^=bl-] th{text-shadow:0 0 6px color-mix(in srgb,var(--glow) 70%,transparent)}
+  [data-theme^=bl-] button.pri,[data-theme^=bl-] button.wd.on{text-shadow:none;box-shadow:0 0 10px color-mix(in srgb,var(--glow) 55%,transparent)}
   html{background:var(--bg)}
   html[data-theme=glass]{background:linear-gradient(160deg,#b4dcfd 0%,#86aeee 45%,#5d80e0 100%) fixed}
   *{box-sizing:border-box}
@@ -175,11 +182,14 @@ const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k)
 const lsj = (k, d) => { try { return JSON.parse(ls(k)) ?? d; } catch (e) { return d; } };
 
 // ===== Theme: danh sách sắp xếp / ghim / xoá được, nhớ trong trình duyệt =====
-const THEMES = { dim: '🌫️ Dim', dracula: '🧛 Dracula', luxury: '💎 Luxury', business: '💼 Business', silk: '🧣 Silk', classic: '✨ Classic',
+const THEMES = { 'bl-amber': '🟠 Backlit Amber', 'bl-violet': '🟣 Backlit Violet', 'bl-jade': '🟢 Backlit Jade', 'bl-ice': '🔵 Backlit Ice', dim: '🌫️ Dim', dracula: '🧛 Dracula', luxury: '💎 Luxury', business: '💼 Business', silk: '🧣 Silk', classic: '✨ Classic',
   indigo: '🟣 Indigo', neon: '💡 Neon', glass: '🧊 Glass', sky: '🌤️ Sky', dark: '🌑 Dark', night: '🌃 Night' };
 const DEF_TH = Object.keys(THEMES);
 let thOrder = lsj('gotat-th-order', DEF_TH).filter(k => THEMES[k]);
 DEF_TH.forEach(k => { if (!thOrder.includes(k)) thOrder.push(k); });     // theme mới thêm sau này tự hiện
+// 4 theme Backlit: đưa lên đầu danh sách 1 lần (sau đó sắp xếp lại tuỳ ý)
+const BL = ['bl-amber', 'bl-violet', 'bl-jade', 'bl-ice'];
+if (!ls('gotat-th-backlit')) { thOrder = [...BL, ...thOrder.filter(k => !BL.includes(k))]; ls('gotat-th-order', JSON.stringify(thOrder)); ls('gotat-th-backlit', '1'); }
 let thPin = lsj('gotat-th-pin', []).filter(k => THEMES[k]);
 let thDel = lsj('gotat-th-del', []).filter(k => THEMES[k]);
 const thSave = () => { ls('gotat-th-order', JSON.stringify(thOrder)); ls('gotat-th-pin', JSON.stringify(thPin)); ls('gotat-th-del', JSON.stringify(thDel)); };
