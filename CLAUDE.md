@@ -1,25 +1,28 @@
-# Edit Gõ tắt Espanso — ghi chú dự án
+# Edit Gõ tắt Espanso — project notes
 
-Trang web 1 file (`index.html`, bản sao y hệt `Edit_Gotat_Espanso.html`) để sửa file gõ tắt Espanso `Go_Tat_by_Canh.yml` (OneDrive…/Espanso/match). Chạy trên Chrome/Edge (File System Access API), host bằng GitHub Pages.
+Single-file web page (`index.html`, identical copy `Edit_Gotat_Espanso.html`) for editing the Espanso text-expansion file `Go_Tat_by_Canh.yml` (OneDrive…/Espanso/match). Runs in Chrome/Edge (File System Access API), hosted on GitHub Pages. UI text is Vietnamese.
 
-## Cấu trúc
-- `index.html` = HTML + CSS + thư viện js-yaml (nhúng sẵn, dòng dài ở giữa file — đừng đọc/sửa) + script chính ở cuối file.
-- Sau khi sửa `index.html`, luôn copy sang `Edit_Gotat_Espanso.html` cho giống hệt.
-- Favicon mặc định = icon app Espanso, nhúng base64 trong `<link id="fav">`.
+## Structure
+- `index.html` = HTML + CSS + embedded js-yaml (one very long line in the middle — don't read/edit it) + main script at the end of the file.
+- After editing `index.html`, always copy it to `Edit_Gotat_Espanso.html` so both stay identical.
+- Default favicon = Espanso app icon, base64 in `<link id="fav">`.
 
-## Tính năng hiện có
-- KHÔNG tự lưu. Lưu bằng nút 💾 Lưu hoặc Ctrl+S. Thêm dòng mới (nút 💾 ở dòng trống) và xoá thì ghi file ngay.
-- Luôn có 2 dòng trống ở đầu bảng để thêm nhanh; lưu xong tự bù lại đủ 2 dòng. Ctrl+Enter = lưu dòng trống.
-- Không còn sao lưu .yml.bak.
-- Ghim 📌 (không giới hạn), nhớ trong localStorage `gotat-pins:<tên file>` theo từ tắt; dòng ghim hiện trên cùng.
-- Xoá cần bấm 2 lần (lần 1 hiện "❓ Xoá?", 3 giây).
-- Âm thanh báo sau mỗi thao tác xong (Web Audio, hàm `ding`).
-- Theme: Dim, Dracula, Luxury, Business, Silk, Classic, Indigo, Neon, Glass, Sky, Dark, Night — sắp xếp / ghim / xoá (2 lần bấm) / khôi phục.
-- Favicon đổi được bằng nút 🖼️ (dán link ảnh), nút ↺ về mặc định.
-- Cả trang rộng tối đa 950px. Hàng thông tin: đường dẫn thư mục (bấm để copy) + tên file + số mục trên 1 dòng.
-- Tự mở lại file lần trước (handle lưu trong IndexedDB), nạp dần 20 dòng khi cuộn.
+## Current features
+- NO autosave. Save with 💾 Lưu button or Ctrl+S. Adding a new row (💾 on a blank row) and deleting write the file immediately.
+- Always 2 blank rows at the top of the table for quick add; refilled to 2 after saving. Ctrl+Enter = save the blank row.
+- No .yml.bak backup.
+- Pin 📌 (unlimited), stored in localStorage `gotat-pins:<file name>` keyed by trigger; pinned rows shown first.
+- Delete needs 2 clicks (first click shows "❓ Xoá?", 3 s).
+- Sound after every finished action (Web Audio, `ding()`).
+- Themes: Dim, Dracula, Luxury, Business, Silk, Classic, Indigo, Neon, Glass, Sky, Dark, Night — reorder / pin / delete (2 clicks) / restore.
+- Favicon changeable via 🖼️ (paste image URL), ↺ resets.
+- Page max width 950px. Info row: folder path (click to copy) + file name + item count on one line.
+- Auto-reopens last file (handle in IndexedDB), lazy-loads 20 rows on scroll.
+- Per-row `word` toggle button (🔤 true / 🔤 false), also on the 2 blank rows (default false). Toggling marks the row dirty (saved with 💾/Ctrl+S); writes explicit `word: true|false`. Legend for true/false is on the right of the "Nội dung thay thế" header.
+- Unsaved-changes guard: each row keeps `o = snap(m)` (trigger, replace, word) from the file; `pending()` lists the diffs + typed blank rows. F5/Ctrl+R/Cmd+R opens the custom `<dialog id="leave">` listing changes (Save & reload / Discard (2 clicks) / Stay). Closing the tab or the browser's reload button can only show the browser's native prompt; if the user stays, the custom dialog opens afterwards.
+- Home: clicking the `h1` title or browser Back clears the search and scrolls to top (`goHome()`; typing a search pushes one history state `{s:1}`).
 
-## Quy tắc khi sửa
-- Mọi thao tác xoá phải có xác nhận (bấm 2 lần hoặc nút xác nhận).
-- Mọi thao tác xong và đã lưu phải có âm thanh báo.
-- Trước khi push: `node --check` phần script chính và chạy thử bằng Playwright (giả lập showOpenFilePicker).
+## Rules when editing
+- Every delete/discard action needs confirmation (2 clicks or confirm button).
+- Every finished + saved action must play a sound.
+- Before pushing: `node --check` the main script and test with Playwright (mock `showOpenFilePicker`).
