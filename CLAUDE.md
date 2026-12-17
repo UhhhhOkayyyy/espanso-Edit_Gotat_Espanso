@@ -12,11 +12,12 @@ Single-file web page (`index.html`, identical copy `Edit_Gotat_Espanso.html`) fo
 - Always 2 blank rows at the top of the table for quick add; refilled to 2 after saving. Ctrl+Enter = save the blank row.
 - No .yml.bak backup.
 - Pin 📌 (unlimited), stored in localStorage `gotat-pins:<file name>` keyed by trigger; pinned rows shown first.
-- Delete needs 2 clicks (first click shows "❓ Xoá?", 3 s).
+- Delete needs 2 clicks (first click shows "❓" with red border, 3 s).
 - Sound after every finished action (Web Audio, `ding()`).
 - Themes: Backlit Amber, Backlit Violet, Backlit Jade, Backlit Ice (from Vikey; glow via `--glow`, moved to the top once via localStorage flag `gotat-th-backlit`), Dim, Dracula, Luxury, Business, Silk, Classic, Indigo, Neon, Glass, Sky, Dark, Night — reorder / pin / delete (2 clicks) / restore.
 - Favicon changeable via 🖼️ (paste image URL), ↺ resets.
-- Page max width 950px. Info row: folder path (click to copy) + file name + item count on one line.
+- Page max width 950px. Layout: sticky top `<header>` holds ONLY the search box `#q` (50% width, centered). Title, buttons (guide, theme, open, save, favicon), `#favbar` and the info row (folder path + file name + count) live in a fixed bottom bar `<footer id="bar">` (placed before the scripts). `setHH()` sets `--hh` (header height, sticky table head) and `--fh` (bottom bar height → body padding). Theme menu opens upward, scrolls if tall.
+- Action column: each row's buttons sit in `.acts`, a 3-column grid (word 84px · pin 44px · delete 44px); the blank rows' 💾 Lưu uses `.span2`, so all buttons line up vertically.
 - Auto-reopens last file (handle in IndexedDB), lazy-loads 20 rows on scroll.
 - Per-row `word` toggle button (🔤 true / 🔤 false), also on the 2 blank rows (default true; user set `undo_backspace: false` in Espanso config, so the legend only explains when expansion fires). Toggling marks the row dirty (saved with 💾/Ctrl+S); writes explicit `word: true|false`. Legend for true/false is on the right of the "Nội dung thay thế" header.
 - Unsaved-changes guard: each row keeps `o = snap(m)` (trigger, replace, word) from the file; `pending()` lists the diffs + typed blank rows. F5/Ctrl+R/Cmd+R opens the custom `<dialog id="leave">` listing changes (Save & reload / Discard (2 clicks) / Stay). Closing the tab or the browser's reload button can only show the browser's native prompt; if the user stays, the custom dialog opens afterwards.
