@@ -112,6 +112,10 @@
   #leave .btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
   td.a button{padding:6px 9px}
   /* Cột nút: lưới cố định 3 ô (word · ghim · xoá) — nút 💾 Lưu ở dòng trống chiếm 2 ô cuối → các nút thẳng hàng từ trên xuống */
+  .flt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0;font-size:13px;color:var(--mut)}
+  .flt button{font-size:12px;padding:4px 10px}
+  .flt button.on{color:var(--on);background:var(--ac2);border-color:var(--ac2);font-weight:600}
+  button.lw{font-size:11px;padding:2px 8px;margin-left:6px}
   .acts{display:grid;grid-template-columns:84px 84px 44px 44px;gap:6px;justify-content:end}
   .acts button{width:100%;padding-left:0;padding-right:0;text-align:center}
   .acts .span2{grid-column:span 2}
@@ -360,7 +364,15 @@ const PC_TIP = 'propagate_case: true = gõ Shift vẫn bung: ko → không · Ko
 const pcBtn = p => `<button data-act="pc" class="wd ${p ? 'on' : ''}" title="${PC_TIP}">${p ? '🔠 true' : '🔠 false'}</button>`;
 const setPc = (b, p) => { b.classList.toggle('on', p); b.textContent = p ? '🔠 true' : '🔠 false'; };
 // Từ tắt có chữ hoa thì Shift không chạy đúng → nhắc viết thường
-const upWarn = m => m.propagate_case === true && /\p{Lu}/u.test(trigOf(m)) ? '<span class="badge">⚠️ từ tắt có chữ hoa — nên viết thường để 🔠 chạy đúng</span>' : '';
+const hasUp = m => m.propagate_case === true && /\p{Lu}/u.test(trigOf(m));
+const upWarn = m => hasUp(m) ? '<span class="badge">⚠️ từ tắt có chữ hoa — nên viết thường để 🔠 chạy đúng<button data-act="lower" class="lw" title="Chuyển từ tắt sang chữ thường (bấm 💾 Lưu để ghi file)">⬇️ abc</button></span>' : '';
+// Lọc nhanh: '' = tất cả · w = word false · p = Shift false · u = có cảnh báo chữ hoa
+let flt = '';
+const FLT = { w: ['🔤 false', m => m.word !== true], p: ['🔠 false', m => m.propagate_case !== true], u: ['⚠️ có chữ hoa', hasUp] };
+const fltHtml = () => `<div class="flt">Lọc nhanh: <button data-flt="" class="${flt ? '' : 'on'}">Tất cả (${rows.length})</button>${
+  Object.entries(FLT).map(([k, [lb, fn]]) => `<button data-flt="${k}" class="${flt === k ? 'on' : ''}">${lb} (${rows.filter(r => fn(r.m)).length})</button>`).join('')}${
+  flt === 'u' && list.length ? `<button data-act="lowerAll" class="pri">⬇️ Chuyển ${list.length} từ tắt sang chữ thường</button>` : ''}</div>`;
+const lower = r => { setTrig(r.m, trigOf(r.m).toLocaleLowerCase('vi')); r.at = Date.now(); r.dirty = true; };
 let pcAdded = 0; // số mục được tự bật propagate_case lúc mở file (chưa lưu)
 // Nút word: true (bật) / false (tắt — mặc định của Espanso)
 const WD_TIP = 'word: true = bung sau khi gõ Space/dấu câu, không bung khi nằm giữa từ khác\nword: false = bung ngay khi gõ đủ từ tắt, kể cả nằm giữa từ khác';
@@ -381,11 +393,11 @@ const quickHtml = (q, k) => `<tr class="qk" data-q="${k}">
 function render(keep) {
   const q = $('#q').value.trim().toLowerCase();
   list = rows.map((r, i) => ({ r, i })).filter(({ r }) =>
-    !q || trigOf(r.m).toLowerCase().includes(q) || String(r.m.replace ?? '').toLowerCase().includes(q));
+    (!q || trigOf(r.m).toLowerCase().includes(q) || String(r.m.replace ?? '').toLowerCase().includes(q)) && (!flt || FLT[flt][1](r.m)));
   // Dòng ghim lên đầu (ghim sau cùng nằm trên cùng), còn lại giữ thứ tự trong file
   list = [...list.filter(x => x.r.pin).sort((a, b) => b.r.pinAt - a.r.pinAt), ...list.filter(x => !x.r.pin)];
   shown = keep ? Math.max(shown, STEP) : STEP;
-  $('#main').innerHTML = `<table><thead><tr><th>Từ tắt (nhiều từ cách nhau dấu phẩy)</th><th><div class="thr"><span>Nội dung thay thế</span><span class="hint">🔤 <b>true</b>: bung sau Space/dấu câu · không bung giữa từ khác<br>🔤 <b>false</b>: bung ngay khi gõ đủ · bung cả giữa từ khác<br>🔠 <b>true</b>: gõ Shift vẫn bung · ko → không · Ko → Không · KO → KHÔNG<br>🔠 <b>false</b>: phải gõ đúng chữ thường mới bung</span></div></th><th>word · Shift · ghim · xoá</th></tr></thead>
+  $('#main').innerHTML = fltHtml() + `<table><thead><tr><th>Từ tắt (nhiều từ cách nhau dấu phẩy)</th><th><div class="thr"><span>Nội dung thay thế</span><span class="hint">🔤 <b>true</b>: bung sau Space/dấu câu · không bung giữa từ khác<br>🔤 <b>false</b>: bung ngay khi gõ đủ · bung cả giữa từ khác<br>🔠 <b>true</b>: gõ Shift vẫn bung · ko → không · Ko → Không · KO → KHÔNG<br>🔠 <b>false</b>: phải gõ đúng chữ thường mới bung</span></div></th><th>word · Shift · ghim · xoá</th></tr></thead>
     <tbody id="qbody">${quick.map(quickHtml).join('')}</tbody><tbody id="rbody">${
     list.slice(0, shown).map(rowHtml).join('')}</tbody></table>${list.length ? '' : '<div class="empty">Không có mục nào.</div>'}<div id="more"></div>`;
   document.querySelectorAll('#main textarea').forEach(grow);
@@ -430,8 +442,19 @@ $('#main').addEventListener('keydown', e => {
   else if (e.key === 'Enter' && e.target.dataset.f === 'qt') { e.preventDefault(); tr.querySelector('textarea').focus(); }
 });
 $('#main').addEventListener('click', async e => {
+  const fb = e.target.closest('button[data-flt]');
+  if (fb) { flt = fb.dataset.flt; render(); ding('soft'); return; }
   const b = e.target.closest('button[data-act]'); if (!b) return;
   const act = b.dataset.act;
+  if (act === 'lowerAll') {
+    // Chuyển tất cả dòng đang lọc "có chữ hoa" sang chữ thường (chưa ghi file — bấm 💾 Lưu)
+    const n = list.length; list.forEach(({ r }) => lower(r)); markChanged(); render(); ding('soft');
+    setStatus(`⬇️ Đã chuyển ${n} từ tắt sang chữ thường — bấm 💾 Lưu để ghi file`); return;
+  }
+  if (act === 'lower') {
+    const r = rows[+b.closest('tr').dataset.i]; lower(r); markChanged(); render(true); ding('soft');
+    setStatus(`⬇️ "${trigOf(r.m)}" đã sang chữ thường — bấm 💾 Lưu để ghi file`); return;
+  }
   if (act === 'qsave') return quickSave(+b.closest('tr').dataset.q);
   if (act === 'word') {
     // Bấm để đổi word true ⇄ false (chưa ghi file — bấm 💾 Lưu / Ctrl+S)
@@ -477,7 +500,7 @@ $('#q').oninput = () => render();
 
 // ===== Về trang chính: bấm tiêu đề hoặc nút Back của trình duyệt → xoá tìm kiếm, lên đầu trang =====
 function goHome() {
-  $('#q').value = ''; $('#thMenu').hidden = true;
+  $('#q').value = ''; flt = ''; $('#thMenu').hidden = true;
   if (doc) render();
   scrollTo({ top: 0 });
 }
