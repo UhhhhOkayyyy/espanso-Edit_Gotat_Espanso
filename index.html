@@ -46,9 +46,10 @@
   textarea{min-height:38px;resize:vertical;overflow:hidden;font-family:ui-monospace,Menlo,Consolas,monospace}
   a.btn{color:var(--tx);text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 12px;white-space:nowrap}
   a.btn:hover{border-color:var(--ac)}
-  /* Trên cùng chỉ còn ô tìm kiếm: rộng nửa dòng, căn giữa */
-  header{justify-content:center}
-  #q{flex:0 0 50%;min-width:260px;width:auto}
+  /* Thanh trên: tiêu đề Home bên trái (30%) + ô tìm kiếm chiếm phần còn lại, sát phải */
+  header{justify-content:flex-start;flex-wrap:nowrap}
+  header h1{flex:0 0 30%;min-width:0;overflow:hidden;text-overflow:ellipsis;margin:0}
+  #q{flex:1 1 auto;min-width:0;width:auto}
   /* Thanh nút + đường dẫn: cố định dưới đáy, không che bảng khi cuộn */
   #bar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:950px;background:var(--hbg,var(--bg));padding:8px 16px 10px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center;z-index:3}
   [data-theme=glass] #bar{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
@@ -111,7 +112,11 @@
   #leave .btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
   td.a button{padding:6px 9px}
   /* Cột nút: lưới cố định 3 ô (word · ghim · xoá) — nút 💾 Lưu ở dòng trống chiếm 2 ô cuối → các nút thẳng hàng từ trên xuống */
-  .acts{display:grid;grid-template-columns:84px 44px 44px;gap:6px;justify-content:end}
+  .flt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0;font-size:13px;color:var(--mut)}
+  .flt button{font-size:12px;padding:4px 10px}
+  .flt button.on{color:var(--on);background:var(--ac2);border-color:var(--ac2);font-weight:600}
+  button.lw{font-size:11px;padding:2px 8px;margin-left:6px}
+  .acts{display:grid;grid-template-columns:84px 84px 44px 44px;gap:6px;justify-content:end}
   .acts button{width:100%;padding-left:0;padding-right:0;text-align:center}
   .acts .span2{grid-column:span 2}
   .acts button[data-arm]{color:var(--bad);border-color:var(--bad)}
@@ -129,6 +134,7 @@
 </head>
 <body>
 <header>
+  <h1 title="Về trang chính (xoá ô tìm kiếm)">⌨️ Edit Gõ tắt Espanso</h1>
   <input id="q" placeholder="🔍 Tìm từ tắt / nội dung" disabled>
 </header>
 <dialog id="leave"><h3>⚠️ Có thay đổi chưa lưu</h3><ul id="leaveList"></ul>
@@ -136,7 +142,6 @@
 <div id="toast" hidden title="Bấm để đóng"></div>
 <main id="main"><div class="empty">Lần đầu: bấm <b>📂 Mở file .yml</b> và chọn <code>Go_Tat_by_Canh.yml</code> trong thư mục <code>OneDrive…/Espanso/match</code>.<br>Cần Chrome hoặc Edge trên máy tính. Các lần sau trang tự mở lại file này. Sửa xong bấm <b>💾 Lưu</b> hoặc <b>Ctrl+S</b>.</div></main>
 <footer id="bar">
-  <h1 title="Về trang chính (xoá ô tìm kiếm)">⌨️ Edit Gõ tắt Espanso</h1>
   <a class="btn" href="https://app.notion.com/p/Espanso-S-a-file-g-t-t-sau-n-y-43346836199b8044a0f3fe9f6c436b1f" target="_blank" rel="noopener">📖 Hướng dẫn</a>
   <div class="thw"><button id="thBtn" title="Đổi theme (sắp xếp / ghim / xoá theme)">🎨 Theme ▾</button><div id="thMenu" hidden></div></div>
   <button id="open" class="pri">📂 Mở file .yml</button>
@@ -163,7 +168,7 @@ const QN = 2;            // luôn có 2 dòng trống để thêm nhanh
 let quick = [];          // nội dung đang gõ ở các dòng trống [{t, r}]
 let list = [], shown = 0;
 const $ = s => document.querySelector(s);
-const fillQuick = () => { while (quick.length < QN) quick.push({ t: '', r: '', w: true }); }; // w = word: true/false (dòng mới mặc định true)
+const fillQuick = () => { while (quick.length < QN) quick.push({ t: '', r: '', w: true, p: true }); }; // w = word, p = propagate_case (dòng mới mặc định true)
 fillQuick();
 
 // ===== Âm thanh báo xong (tạo bằng Web Audio, không cần tải file) =====
@@ -339,17 +344,36 @@ async function openHandle(h) {
   fileHandle = h; doc = d; changed = false;
   const pins = lsj(pinKey(), {});
   rows = d.matches.map(m => { const at = pins[trigOf(m)]; return { m, o: snap(m), dirty: false, pin: !!at, pinAt: at || 0 }; }); // o = bản gốc để so thay đổi
+  // Mục chưa có propagate_case → mặc định bật (Shift vẫn bung). Chỉ ghi vào file khi bấm 💾 Lưu
+  pcAdded = 0;
+  rows.forEach(r => { if (r.m.propagate_case === undefined) { r.m.propagate_case = true; r.o.p = true; pcAdded++; } });
   saveHandle(h);
   ['#q', '#save'].forEach(s => $(s).disabled = false);
   $('#reopen').hidden = true;
   render(); showPath(); updStatus();
+  if (pcAdded) { changed = true; $('#save').classList.add('need'); setStatus(`🔠 Đã bật Shift cho ${pcAdded} mục — bấm 💾 Lưu để ghi vào file`); }
 }
 
 // ===== Hiển thị bảng: 2 dòng trống + dòng ghim + nạp 20 dòng, kéo xuống mới nạp tiếp =====
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const trigOf = m => Array.isArray(m.triggers) ? m.triggers.join(', ') : (m.trigger ?? '');
 // Ảnh chụp 1 mục (từ tắt, nội dung, word) để biết đã sửa gì so với file
-const snap = m => ({ t: trigOf(m), r: String(m.replace ?? ''), w: m.word === true });
+const snap = m => ({ t: trigOf(m), r: String(m.replace ?? ''), w: m.word === true, p: m.propagate_case === true });
+// Nút Shift (propagate_case): true = gõ Shift chữ đầu vẫn bung, kết quả viết hoa chữ đầu
+const PC_TIP = 'propagate_case: true = gõ Shift vẫn bung: ko → không · Ko → Không · KO → KHÔNG\npropagate_case: false = phải gõ đúng chữ thường mới bung';
+const pcBtn = p => `<button data-act="pc" class="wd ${p ? 'on' : ''}" title="${PC_TIP}">${p ? '🔠 true' : '🔠 false'}</button>`;
+const setPc = (b, p) => { b.classList.toggle('on', p); b.textContent = p ? '🔠 true' : '🔠 false'; };
+// Từ tắt có chữ hoa thì Shift không chạy đúng → nhắc viết thường
+const hasUp = m => m.propagate_case === true && /\p{Lu}/u.test(trigOf(m));
+const upWarn = m => hasUp(m) ? '<span class="badge">⚠️ từ tắt có chữ hoa — nên viết thường để 🔠 chạy đúng<button data-act="lower" class="lw" title="Chuyển từ tắt sang chữ thường (bấm 💾 Lưu để ghi file)">⬇️ abc</button></span>' : '';
+// Lọc nhanh: '' = tất cả · w = word false · p = Shift false · u = có cảnh báo chữ hoa
+let flt = '';
+const FLT = { w: ['🔤 false', m => m.word !== true], p: ['🔠 false', m => m.propagate_case !== true], u: ['⚠️ có chữ hoa', hasUp] };
+const fltHtml = () => `<div class="flt">Lọc nhanh: <button data-flt="" class="${flt ? '' : 'on'}">Tất cả (${rows.length})</button>${
+  Object.entries(FLT).map(([k, [lb, fn]]) => `<button data-flt="${k}" class="${flt === k ? 'on' : ''}">${lb} (${rows.filter(r => fn(r.m)).length})</button>`).join('')}${
+  flt === 'u' && list.length ? `<button data-act="lowerAll" class="pri">⬇️ Chuyển ${list.length} từ tắt sang chữ thường</button>` : ''}</div>`;
+const lower = r => { setTrig(r.m, trigOf(r.m).toLocaleLowerCase('vi')); r.at = Date.now(); r.dirty = true; };
+let pcAdded = 0; // số mục được tự bật propagate_case lúc mở file (chưa lưu)
 // Nút word: true (bật) / false (tắt — mặc định của Espanso)
 const WD_TIP = 'word: true = bung sau khi gõ Space/dấu câu, không bung khi nằm giữa từ khác\nword: false = bung ngay khi gõ đủ từ tắt, kể cả nằm giữa từ khác';
 const wdBtn = w => `<button data-act="word" class="wd ${w ? 'on' : ''}" title="${WD_TIP}">${w ? '🔤 true' : '🔤 false'}</button>`;
@@ -357,23 +381,23 @@ const setWd = (b, w) => { b.classList.toggle('on', w); b.textContent = w ? '🔤
 // Mục "nâng cao" (regex, form, vars, image…) chỉ sửa được trigger/replace, các key khác giữ nguyên
 const isAdv = m => Object.keys(m).some(k => !['trigger', 'triggers', 'replace', 'word', 'propagate_case', 'label'].includes(k));
 const rowHtml = ({ r, i }) => `<tr data-i="${i}" class="${r.dirty ? 'dirty' : ''} ${r.pin ? 'pinned' : ''}">
-      <td class="t"><input data-f="t" value="${esc(trigOf(r.m))}">${isAdv(r.m) ? '<span class="badge">⚙️ nâng cao (giữ nguyên các thiết lập khác)</span>' : ''}</td>
+      <td class="t"><input data-f="t" value="${esc(trigOf(r.m))}">${isAdv(r.m) ? '<span class="badge">⚙️ nâng cao (giữ nguyên các thiết lập khác)</span>' : ''}${upWarn(r.m)}</td>
       <td><textarea data-f="r" rows="1">${esc(r.m.replace)}</textarea></td>
-      <td class="a"><div class="acts">${wdBtn(r.m.word === true)}<button data-act="pin" class="${r.pin ? 'on' : ''}" title="${r.pin ? 'Bỏ ghim' : 'Ghim lên đầu'}">📌</button> <button data-act="del" class="danger" title="Xoá (bấm 2 lần)">🗑️</button></div></td></tr>`;
+      <td class="a"><div class="acts">${wdBtn(r.m.word === true)}${pcBtn(r.m.propagate_case === true)}<button data-act="pin" class="${r.pin ? 'on' : ''}" title="${r.pin ? 'Bỏ ghim' : 'Ghim lên đầu'}">📌</button> <button data-act="del" class="danger" title="Xoá (bấm 2 lần)">🗑️</button></div></td></tr>`;
 const quickHtml = (q, k) => `<tr class="qk" data-q="${k}">
       <td class="t"><input data-f="qt" value="${esc(q.t)}" placeholder="➕ Từ tắt mới"></td>
       <td><textarea data-f="qr" rows="1" placeholder="Nội dung thay thế (Ctrl+Enter = lưu)">${esc(q.r)}</textarea></td>
-      <td class="a"><div class="acts">${wdBtn(q.w)}<button data-act="qsave" class="pri span2" title="Lưu dòng này vào file">💾 Lưu</button></div></td></tr>`;
+      <td class="a"><div class="acts">${wdBtn(q.w)}${pcBtn(q.p)}<button data-act="qsave" class="pri span2" title="Lưu dòng này vào file">💾 Lưu</button></div></td></tr>`;
 
 // keep=true: giữ số dòng đang hiện (sau khi thêm/xoá) để không nhảy về đầu
 function render(keep) {
   const q = $('#q').value.trim().toLowerCase();
   list = rows.map((r, i) => ({ r, i })).filter(({ r }) =>
-    !q || trigOf(r.m).toLowerCase().includes(q) || String(r.m.replace ?? '').toLowerCase().includes(q));
+    (!q || trigOf(r.m).toLowerCase().includes(q) || String(r.m.replace ?? '').toLowerCase().includes(q)) && (!flt || FLT[flt][1](r.m)));
   // Dòng ghim lên đầu (ghim sau cùng nằm trên cùng), còn lại giữ thứ tự trong file
   list = [...list.filter(x => x.r.pin).sort((a, b) => b.r.pinAt - a.r.pinAt), ...list.filter(x => !x.r.pin)];
   shown = keep ? Math.max(shown, STEP) : STEP;
-  $('#main').innerHTML = `<table><thead><tr><th>Từ tắt (nhiều từ cách nhau dấu phẩy)</th><th><div class="thr"><span>Nội dung thay thế</span><span class="hint">🔤 <b>true</b>: bung sau Space/dấu câu · không bung giữa từ khác<br>🔤 <b>false</b>: bung ngay khi gõ đủ · bung cả giữa từ khác</span></div></th><th>word · ghim · xoá</th></tr></thead>
+  $('#main').innerHTML = fltHtml() + `<table><thead><tr><th>Từ tắt (nhiều từ cách nhau dấu phẩy)</th><th><div class="thr"><span>Nội dung thay thế</span><span class="hint">🔤 <b>true</b>: bung sau Space/dấu câu · không bung giữa từ khác<br>🔤 <b>false</b>: bung ngay khi gõ đủ · bung cả giữa từ khác<br>🔠 <b>true</b>: gõ Shift vẫn bung · ko → không · Ko → Không · KO → KHÔNG<br>🔠 <b>false</b>: phải gõ đúng chữ thường mới bung</span></div></th><th>word · Shift · ghim · xoá</th></tr></thead>
     <tbody id="qbody">${quick.map(quickHtml).join('')}</tbody><tbody id="rbody">${
     list.slice(0, shown).map(rowHtml).join('')}</tbody></table>${list.length ? '' : '<div class="empty">Không có mục nào.</div>'}<div id="more"></div>`;
   document.querySelectorAll('#main textarea').forEach(grow);
@@ -418,8 +442,19 @@ $('#main').addEventListener('keydown', e => {
   else if (e.key === 'Enter' && e.target.dataset.f === 'qt') { e.preventDefault(); tr.querySelector('textarea').focus(); }
 });
 $('#main').addEventListener('click', async e => {
+  const fb = e.target.closest('button[data-flt]');
+  if (fb) { flt = fb.dataset.flt; render(); ding('soft'); return; }
   const b = e.target.closest('button[data-act]'); if (!b) return;
   const act = b.dataset.act;
+  if (act === 'lowerAll') {
+    // Chuyển tất cả dòng đang lọc "có chữ hoa" sang chữ thường (chưa ghi file — bấm 💾 Lưu)
+    const n = list.length; list.forEach(({ r }) => lower(r)); markChanged(); render(); ding('soft');
+    setStatus(`⬇️ Đã chuyển ${n} từ tắt sang chữ thường — bấm 💾 Lưu để ghi file`); return;
+  }
+  if (act === 'lower') {
+    const r = rows[+b.closest('tr').dataset.i]; lower(r); markChanged(); render(true); ding('soft');
+    setStatus(`⬇️ "${trigOf(r.m)}" đã sang chữ thường — bấm 💾 Lưu để ghi file`); return;
+  }
   if (act === 'qsave') return quickSave(+b.closest('tr').dataset.q);
   if (act === 'word') {
     // Bấm để đổi word true ⇄ false (chưa ghi file — bấm 💾 Lưu / Ctrl+S)
@@ -427,6 +462,14 @@ $('#main').addEventListener('click', async e => {
     if (tr.classList.contains('qk')) { const q = quick[+tr.dataset.q]; q.w = !q.w; setWd(b, q.w); ding('soft'); return; }
     const r = rows[+tr.dataset.i];
     r.m.word = r.m.word !== true; setWd(b, r.m.word); r.at = Date.now();
+    r.dirty = true; tr.classList.add('dirty'); markChanged(); ding('soft'); return;
+  }
+  if (act === 'pc') {
+    // Bấm để đổi propagate_case true ⇄ false (chưa ghi file — bấm 💾 Lưu / Ctrl+S)
+    const tr = b.closest('tr');
+    if (tr.classList.contains('qk')) { const q = quick[+tr.dataset.q]; q.p = !q.p; setPc(b, q.p); ding('soft'); return; }
+    const r = rows[+tr.dataset.i];
+    r.m.propagate_case = r.m.propagate_case !== true; setPc(b, r.m.propagate_case); r.at = Date.now();
     r.dirty = true; tr.classList.add('dirty'); markChanged(); ding('soft'); return;
   }
   const r = rows[+b.closest('tr').dataset.i];
@@ -447,7 +490,7 @@ $('#main').addEventListener('click', async e => {
 async function quickSave(k) {
   const q = quick[k];
   if (!q || !q.t.trim()) { setStatus('⚠️ Nhập từ tắt trước khi lưu'); $(`tr.qk[data-q="${k}"] input`)?.focus(); return; }
-  const m = {}; setTrig(m, q.t); m.replace = q.r; m.word = !!q.w;
+  const m = {}; setTrig(m, q.t); m.replace = q.r; m.word = !!q.w; m.propagate_case = q.p !== false;
   rows.unshift({ m, o: null, dirty: true, pin: false, pinAt: 0, at: Date.now() });
   quick.splice(k, 1); fillQuick(); changed = true;
   if (await save()) { render(true); $('#qbody input').focus(); }
@@ -457,7 +500,7 @@ $('#q').oninput = () => render();
 
 // ===== Về trang chính: bấm tiêu đề hoặc nút Back của trình duyệt → xoá tìm kiếm, lên đầu trang =====
 function goHome() {
-  $('#q').value = ''; $('#thMenu').hidden = true;
+  $('#q').value = ''; flt = ''; $('#thMenu').hidden = true;
   if (doc) render();
   scrollTo({ top: 0 });
 }
@@ -513,7 +556,7 @@ async function save(extra) {
     if (await fileHandle.queryPermission({ mode: 'readwrite' }) !== 'granted') await fileHandle.requestPermission({ mode: 'readwrite' });
     const w = await fileHandle.createWritable(); await w.write(text); await w.close();
     rows = order; changed = false; $('#save').classList.remove('need');
-    rows.forEach(r => { r.dirty = false; r.o = snap(r.m); });
+    rows.forEach(r => { r.dirty = false; r.o = snap(r.m); }); pcAdded = 0;
     document.querySelectorAll('#main tr.dirty').forEach(tr => tr.classList.remove('dirty')); // không vẽ lại → không mất chỗ đang gõ
     savePins();
     const dup = dupTriggers();
@@ -531,7 +574,7 @@ async function save(extra) {
 async function saveAll() {
   if (!fileHandle) return;
   const filled = quick.filter(q => q.t.trim());
-  filled.reverse().forEach((q, i) => { const m = {}; setTrig(m, q.t); m.replace = q.r; m.word = !!q.w; rows.unshift({ m, o: null, dirty: true, pin: false, pinAt: 0, at: Date.now() + i }); });
+  filled.reverse().forEach((q, i) => { const m = {}; setTrig(m, q.t); m.replace = q.r; m.word = !!q.w; m.propagate_case = q.p !== false; rows.unshift({ m, o: null, dirty: true, pin: false, pinAt: 0, at: Date.now() + i }); });
   if (filled.length) { quick = quick.filter(q => !q.t.trim()); fillQuick(); changed = true; }
   if (!changed) { updStatus(' · ✅ Không có gì thay đổi'); ding('soft'); return; }
   await save(); if (filled.length) render(true);
@@ -543,6 +586,7 @@ const cut = s => { s = String(s).replace(/\n/g, '⏎'); return s.length > 40 ? s
 // Danh sách thay đổi chưa lưu (để hiện trong hộp thoại)
 function pending(withQuick = true) {
   const out = [];
+  if (pcAdded) out.push(`🔠 Bật Shift (propagate_case: true) cho ${pcAdded} mục chưa có`);
   rows.filter(r => r.dirty).forEach(r => {
     const n = snap(r.m), o = r.o;
     if (!o) return out.push(`➕ Thêm "${n.t}" → "${cut(n.r)}"`);
@@ -550,10 +594,11 @@ function pending(withQuick = true) {
     if (n.t !== o.t) d.push(`từ tắt "${o.t}" → "${n.t}"`);
     if (n.r !== o.r) d.push(`nội dung "${cut(o.r)}" → "${cut(n.r)}"`);
     if (n.w !== o.w) d.push(`word: ${o.w} → ${n.w}`);
+    if (n.p !== o.p) d.push(`Shift: ${o.p} → ${n.p}`);
     if (d.length) out.push(`✏️ Sửa "${o.t || n.t}": ` + d.join(' · '));
   });
   if (withQuick) quick.forEach(q => {
-    if (q.t.trim()) out.push(`➕ Dòng mới "${q.t.trim()}" → "${cut(q.r)}"` + (q.w ? ' · word: true' : ''));
+    if (q.t.trim()) out.push(`➕ Dòng mới "${q.t.trim()}" → "${cut(q.r)}"` + (q.w ? ' · word: true' : '') + (q.p ? ' · Shift: true' : ''));
     else if (q.r.trim()) out.push(`➕ Dòng mới chưa có từ tắt (sẽ KHÔNG được lưu): "${cut(q.r)}"`);
   });
   return out;
